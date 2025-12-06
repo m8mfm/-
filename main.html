@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار النواس المرن - فيزياء</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --error: #c0392b;
+            --bg: #ecf0f1;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--primary);
+        }
+
+        .container {
+            background: var(--card);
+            width: 90%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        h1, h2 { margin-bottom: 20px; }
+        
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin: 10px;
+        }
+
+        .btn:hover { background: #2980b9; transform: translateY(-2px); }
+        .btn:disabled { background: #95a5a6; cursor: not-allowed; }
+
+        /* Screens */
+        .screen { display: none; }
+        .active { display: block; }
+
+        /* Quiz Styling */
+        .timer-box {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--error);
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #fadbd8;
+            border-radius: 5px;
+            display: inline-block;
+        }
+
+        .question-text {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            text-align: right;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: right;
+        }
+
+        .option-label:hover { border-color: var(--accent); background: #eaf2f8; }
+        .option-label input { margin-left: 15px; transform: scale(1.2); }
+
+        /* Results */
+        .result-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 20px auto;
+            font-size: 24px;
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .review-list {
+            text-align: right;
+            margin-top: 30px;
+            max-height: 400px;
+            overflow-y: auto;
+            border-top: 2px solid #eee;
+            padding-top: 20px;
+        }
+
+        .review-item {
+            background: #fff;
+            border-right: 4px solid var(--error);
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .review-q { font-weight: bold; margin-bottom: 5px; }
+        .review-ans { color: var(--error); }
+        .review-correct { color: var(--success); font-weight: bold; }
+        .review-exp { font-size: 14px; color: #7f8c8d; margin-top: 5px; }
+
+        /* Loading */
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="screen active">
+        <h1>اختبار الفيزياء: النواس المرن</h1>
+        <p>30 سؤالاً احترافياً - اختر نظام الوقت المفضل لديك:</p>
+        <div style="margin-top: 30px;">
+            <button class="btn" onclick="startQuiz('total')">40 دقيقة لكل الأسئلة</button>
+            <button class="btn" onclick="startQuiz('per-question')">دقيقة ونصف لكل سؤال</button>
+        </div>
+        <p style="font-size: 12px; color: #7f8c8d; margin-top: 20px;">* لن تظهر الإجابات الصحيحة إلا في نهاية الاختبار.</p>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="header-bar">
+            <span id="question-count">سؤال 1 / 30</span>
+            <div id="timer-display" class="timer-box">00:00</div>
+        </div>
+        <div id="question-container">
+            <div class="question-text" id="question-text">نص السؤال هنا...</div>
+            <div class="options-grid" id="options-container">
+                </div>
+        </div>
+        <button id="next-btn" class="btn" style="margin-top: 20px;" onclick="nextQuestion()">التالي</button>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h2>النتيجة النهائية</h2>
+        <div class="result-circle">
+            <span id="final-score">0/30</span>
+            <span id="final-percent" style="font-size: 16px;">0%</span>
+        </div>
+        <div id="sending-status" style="font-size: 12px; color: #95a5a6;">جارِ حفظ النتيجة...</div>
+        
+        <div id="review-section" class="review-list">
+            <h3>مراجعة الأخطاء:</h3>
+            <div id="wrong-answers-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Config ---
+    const TELEGRAM_BOT_TOKEN = "7871789613:AAE0b23Js_8QoLV0iiqITSF5s3Pm78ki5rY";
+    const TELEGRAM_CHAT_ID = "6098151366";
+    
+    // --- Questions Data (Based on Syrian Physics Curriculum - Elastic Pendulum) ---
+    // Hard questions involving formulas: T=2pi*sqrt(m/k), E=0.5*k*Xmax^2, v_max=w0*Xmax, a_max=w0^2*Xmax
+    const questions = [
+        {
+            q: "جسم معلق بنابض مرن مهمل الكتلة حلقاته متباعدة، إذا استبدلنا الجسم بآخر كتلته 4 أضعاف الكتلة الأولى، فإن الدور الخاص للنواس:",
+            options: ["يتضاعف مرتين", "يصبح 4 أضعاف", "ينقص للنصف", "يبقى ثابتاً"],
+            correct: 0,
+            exp: "الدور يتناسب طرداً مع الجذر التربيعي للكتلة. جذر الـ 4 هو 2."
+        },
+        {
+            q: "في الحركة التوافقية البسيطة للنواس المرن، تكون الطاقة الكامنة المرونية عظمى عند:",
+            options: ["مركز التوازن", "المطالين الأعظميين", "منتصف المسافة بين المركز والمطال", "عندما تنعدم قوى الإرجاع"],
+            correct: 1,
+            exp: "الطاقة الكامنة Ep = 0.5 k x². تكون عظمى عندما x يكون أعظمياً (في المطالين)."
+        },
+        {
+            q: "قيمة التسارع في مركز الاهتزاز (x=0) تساوي:",
+            options: ["قيمة عظمى موجبة", "قيمة عظمى سالبة", "الصفر", "ثابتة لا تساوي الصفر"],
+            correct: 2,
+            exp: "التسارع a = -w²x. عندما x=0 فإن التسارع معدوم."
+        },
+        {
+            q: "إذا قمنا بقص نابض إلى نصفين متساويين واستخدمنا أحد النصفين مع نفس الكتلة، فإن صلابة النابض الجديد:",
+            options: ["تبقى كما هي", "تصبح النصف", "تتضاعف", "تصبح 4 أضعاف"],
+            correct: 2,
+            exp: "صلابة النابض تتناسب عكساً مع طوله. إذا نقص الطول للنصف، تزداد الصلابة للضعف."
+        },
+        {
+            q: "جسم يهتز بحركة توافقية بسيطة، عند المرور في مركز التوازن تكون:",
+            options: ["السرعة معدومة والتسارع أعظمي", "السرعة عظمى والتسارع معدوم", "كلاهما أعظمي", "كلاهما معدوم"],
+            correct: 1,
+            exp: "في مركز التوازن تنعدم قوة الإرجاع (التسارع صفر) وتكون السرعة في قيمتها العظمى."
+        },
+        {
+            q: "تابع المطال الزمني هو x = 0.1 cos(πt). قيمة السرعة العظمى طويلة هي:",
+            options: ["0.1 m/s", "π m/s", "0.1π m/s", "10π m/s"],
+            correct: 2,
+            exp: "v_max = ω₀.Xmax = π * 0.1 m/s."
+        },
+        {
+            q: "الطاقة الميكانيكية (الكلية) لنواس مرن سعتة اهتزازه Xmax وصلابة نابضه k:",
+            options: ["تتغير جيبيّاً مع الزمن", "ثابتة وتساوي 0.5 k Xmax²", "ثابتة وتساوي 0.5 m v²", "تتناسب طرداً مع الزمن"],
+            correct: 1,
+            exp: "الطاقة الميكانيكية في الجملة المحافظة ثابتة وتساوي الطاقة الكامنة العظمى."
+        },
+        {
+            q: "إذا كان تابع السرعة v = -0.4π sin(2πt)، فإن تابع التسارع a هو:",
+            options: ["-0.8π² cos(2πt)", "0.8π cos(2πt)", "-0.4π cos(2πt)", "-0.8π² sin(2πt)"],
+            correct: 0,
+            exp: "نشتق السرعة بالنسبة للزمن. a = dv/dt. مشتق الـ sin هو cos ونضرب بـ ω (2π)."
+        },
+        {
+            q: "في النواس المرن، فرق الطور بين المطال x والسرعة v يساوي:",
+            options: ["0", "π", "π/2", "2π"],
+            correct: 2,
+            exp: "السرعة تسبق المطال بمقدار ربع دور (π/2) لأن السرعة مشتق المطال (cos مشتقها -sin أي cos+pi/2)."
+        },
+        {
+            q: "نابض مرن استطالته السكونية x₀ تحت تأثير كتلة m هي 10 سم. (بفرض g=10). فإن نبضه الخاص ω₀ يساوي:",
+            options: ["1 rad/s", "10 rad/s", "π rad/s", "100 rad/s"],
+            correct: 1,
+            exp: "ω₀ = sqrt(g/x₀) = sqrt(10/0.1) = sqrt(100) = 10."
+        },
+        {
+            q: "محصلة القوى الخارجية المؤثرة في مركز عطالة الجسم المهتز (قوة الإرجاع) تعطى بالعلاقة:",
+            options: ["F = k.x", "F = -k.x", "F = -m.x", "F = 0.5 k.x²"],
+            correct: 1,
+            exp: "قانون هوك وقوة الإرجاع: F = -kx (إشارة السالب تعني أنها تعاكس الإزاحة)."
+        },
+        {
+            q: "عندما يكون المطال x = Xmax/2، فإن الطاقة الكامنة المرونية تساوي:",
+            options: ["ربع الطاقة الكلية", "نصف الطاقة الكلية", "ثلاثة أرباع الطاقة الكلية", "تساوي الطاقة الكلية"],
+            correct: 0,
+            exp: "Ep تتناسب مع مربع المطال. (1/2)² = 1/4."
+        },
+        {
+            q: "وحدة قياس ثابت صلابة النابض k في الجملة الدولية هي:",
+            options: ["N.m", "N/m", "J/m", "kg/s²"],
+            correct: 1,
+            exp: "من القانون F=kx، فإن k=F/x أي نيوتن/متر."
+        },
+        {
+            q: "تتحول الطاقة في النواس المرن أثناء الحركة من:",
+            options: ["كامنة ثقالية إلى حركية", "كامنة مرونية إلى حركية والعكس", "حرارية إلى ميكانيكية", "كهربائية إلى حركية"],
+            correct: 1,
+            exp: "التبادل يتم بين الطاقة الكامنة المرونية (في النابض) والطاقة الحركية (للكتلة)."
+        },
+        {
+            q: "إذا ضاعفنا سعة الاهتزاز Xmax لنواس مرن، فإن طاقته الكلية:",
+            options: ["تبقى ثابتة", "تتضاعف مرتين", "تتضاعف 4 مرات", "تنقص للنصف"],
+            correct: 2,
+            exp: "الطاقة الكلية تتناسب طرداً مع مربع السعة (Xmax²)."
+        },
+        {
+            q: "العلاقة بين الدور T₀ والنبض الخاص ω₀ هي:",
+            options: ["T₀ = 2π ω₀", "T₀ = ω₀ / 2π", "T₀ = 2π / ω₀", "T₀ = π / ω₀"],
+            correct: 2,
+            exp: "القانون الأساسي: ω₀ = 2π/T₀ ومنه T₀ = 2π/ω₀."
+        },
+        {
+            q: "عند اللحظة t=0 تركنا جسماً دون سرعة ابتدائية من مطال +Xmax. قيمة الصفحة الابتدائية φ هي:",
+            options: ["0", "π", "π/2", "-π/2"],
+            correct: 0,
+            exp: "عند t=0 و x=+Xmax، نعوض: Xmax = Xmax cos(φ) => cos(φ)=1 => φ=0."
+        },
+        {
+            q: "عندما يمر الجسم بوضع التوازن x=0، تكون الطاقة الحركية:",
+            options: ["معدومة", "تساوي الطاقة الميكانيكية الكلية", "تساوي نصف الطاقة الكلية", "أقل ما يمكن"],
+            correct: 1,
+            exp: "عند المركز، تنعدم الطاقة الكامنة وتتحول كامل الطاقة الميكانيكية إلى طاقة حركية."
+        },
+        {
+            q: "المقدار الذي يبقى ثابتاً أثناء الحركة التوافقية البسيطة (بإهمال الاحتكاك) هو:",
+            options: ["السرعة", "التسارع", "الطاقة الميكانيكية", "قوة الإرجاع"],
+            correct: 2,
+            exp: "الطاقة الميكانيكية محفوظة في ظل عدم وجود قوى غير محافظة (احتكاك)."
+        },
+        {
+            q: "جسم كتلته m=1kg معلق بنابض صلابته k=100 N/m. دوره الخاص T₀ يساوي:",
+            options: ["0.2π s", "2π s", "0.1 s", "10 s"],
+            correct: 0,
+            exp: "T₀ = 2π sqrt(m/k) = 2π sqrt(1/100) = 2π(1/10) = 0.2π."
+        },
+        {
+            q: "إشارة التسارع a وإشارة المطال x في الحركة التوافقية:",
+            options: ["دائماً متماثلتان", "دائماً متعاكستان", "موجبتان دوماً", "سالبتان دوماً"],
+            correct: 1,
+            exp: "من العلاقة a = -ω²x، الإشارة السالبة تعني أنهما متعاكستان دائماً."
+        },
+        {
+            q: "الموضع الذي تكون فيه سرعة الجسم v = ±v_max / 2 ليس موضعاً خاصاً، ولكن الموضع الذي تتساوى فيه الطاقة الكامنة مع الطاقة الحركية هو:",
+            options: ["x = ± Xmax", "x = 0", "x = ± Xmax / √2", "x = ± Xmax / 2"],
+            correct: 2,
+            exp: "Ep = Ek => Etot = 2Ep => 1/2 k Xmax² = k x² => x = Xmax/√2."
+        },
+        {
+            q: "إذا زادت كتلة الجسم المهتز 9 مرات، فإن تواتره f:",
+            options: ["يزداد 3 مرات", "ينقص 3 مرات", "يزداد 9 مرات", "يبقى ثابتاً"],
+            correct: 1,
+            exp: "التواتر عكس الدور. الدور يتناسب مع جذر الكتلة (يزداد 3 مرات). التواتر ينقص للثلث."
+        },
+        {
+            q: "نواس مرن طاقته الميكانيكية 16 جول. في اللحظة التي تكون طاقته الحركية 12 جول، تكون طاقته الكامنة:",
+            options: ["4 J", "16 J", "28 J", "-4 J"],
+            correct: 0,
+            exp: "E_tot = Ep + Ek => 16 = Ep + 12 => Ep = 4."
+        },
+        {
+            q: "يعد النابض مهملاً للكتلة في دراستنا لكي:",
+            options: ["نلغي قوة الثقل", "نعتبر أن قوة توتر النابض ثابتة في جميع حلقاته", "تكون الحركة مستقيمة", "تكون السرعة ثابتة"],
+            correct: 1,
+            exp: "شرط صحة الدراسة النظرية البسيطة واعتبار توتر النابض ينتقل آنياً."
+        },
+        {
+            q: "حركة النواس المرن هي حركة:",
+            options: ["مستقيمة منتظمة", "مستقيمة متغيرة بانتظام", "جيبية انسحابية", "دائرية منتظمة"],
+            correct: 2,
+            exp: "هي حركة اهتزازية توافقية بسيطة (جيبية) على مسار مستقيم (انسحابية)."
+        },
+        {
+            q: "القوة المسبب للاهتزاز (قوة الإرجاع) تتناسب طرداً مع:",
+            options: ["السرعة", "مربع الزمن", "المطال", "الكتلة"],
+            correct: 2,
+            exp: "F = -kx. تتناسب مع x (المطال)."
+        },
+        {
+            q: "الزمن اللازم لمرور المتحرك من وضع التوازن لأول مرة إلى وضع المطال الأعظمي هو:",
+            options: ["T₀", "T₀/2", "T₀/4", "T₀/8"],
+            correct: 2,
+            exp: "من الصفر إلى القمة يحتاج ربع دور."
+        },
+        {
+            q: "عندما تكون المطال x سالباً، فإن التسارع a يكون:",
+            options: ["سالباً", "موجباً", "معدوماً", "غير معرف"],
+            correct: 1,
+            exp: "لأن a = -C.x (ثابت موجب مضروب بسالب). سالب بالسالب موجب."
+        },
+        {
+            q: "تعطى علاقة السرعة بدلالة الزمن v = -ω₀ Xmax sin(ω₀t + φ). تكون السرعة عظمى بالقيمة المطلقة عندما:",
+            options: ["sin(...) = 0", "sin(...) = ±1", "cos(...) = 1", "t = 0"],
+            correct: 1,
+            exp: "تكون القيمة عظمى عندما تكون قيمة الجيب (sin) تساوي 1 أو -1."
+        }
+    ];
+
+    // --- State Variables ---
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let userAnswers = []; // Stores {qIndex, selectedOptionIndex, isCorrect}
+    let timerInterval;
+    let totalTimeLeft; // seconds
+    let mode = ''; // 'total' or 'per-question'
+
+    // --- DOM Elements ---
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const timerDisplay = document.getElementById('timer-display');
+    const questionCountDisplay = document.getElementById('question-count');
+    const nextBtn = document.getElementById('next-btn');
+
+    // --- Functions ---
+
+    function startQuiz(selectedMode) {
+        mode = selectedMode;
+        
+        // Setup Timer
+        if (mode === 'total') {
+            totalTimeLeft = 40 * 60; // 40 minutes
+        } else {
+            totalTimeLeft = 90; // 1.5 minutes for first question
+        }
+
+        startScreen.classList.remove('active');
+        quizScreen.classList.add('active');
+        
+        loadQuestion();
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            totalTimeLeft--;
+            updateTimerDisplay();
+
+            if (totalTimeLeft <= 0) {
+                if (mode === 'total') {
+                    finishQuiz();
+                } else {
+                    // Time up for this question
+                    saveAnswer(-1); // -1 indicates no answer/timeout
+                    nextQuestionLogic();
+                }
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        const m = Math.floor(totalTimeLeft / 60).toString().padStart(2, '0');
+        const s = (totalTimeLeft % 60).toString().padStart(2, '0');
+        timerDisplay.textContent = `${m}:${s}`;
+        
+        // Visual warning
+        if (totalTimeLeft < 10) timerDisplay.style.color = 'red';
+        else timerDisplay.style.color = '#2c3e50';
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQuestionIndex];
+        questionText.textContent = q.q;
+        questionCountDisplay.textContent = `سؤال ${currentQuestionIndex + 1} / ${questions.length}`;
+        
+        optionsContainer.innerHTML = '';
+        q.options.forEach((opt, index) => {
+            const label = document.createElement('label');
+            label.className = 'option-label';
+            label.innerHTML = `
+                <input type="radio" name="option" value="${index}">
+                <span>${opt}</span>
+            `;
+            optionsContainer.appendChild(label);
+        });
+
+        nextBtn.disabled = true; // Force selection
+        // Enable button on selection
+        const radios = document.getElementsByName('option');
+        radios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                nextBtn.disabled = false;
+            });
+        });
+
+        // Reset timer for per-question mode
+        if (mode === 'per-question') {
+            totalTimeLeft = 90;
+            updateTimerDisplay();
+        }
+    }
+
+    function nextQuestion() {
+        const selected = document.querySelector('input[name="option"]:checked');
+        if (selected) {
+            saveAnswer(parseInt(selected.value));
+            nextQuestionLogic();
+        }
+    }
+
+    function nextQuestionLogic() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function saveAnswer(selectedIndex) {
+        const correctIndex = questions[currentQuestionIndex].correct;
+        const isCorrect = (selectedIndex === correctIndex);
+        
+        if (isCorrect) score++;
+
+        userAnswers.push({
+            qIndex: currentQuestionIndex,
+            selected: selectedIndex,
+            isCorrect: isCorrect
+        });
+    }
+
+    function finishQuiz() {
+        clearInterval(timerInterval);
+        quizScreen.classList.remove('active');
+        resultScreen.classList.add('active');
+
+        // Calculate Stats
+        const percent = Math.round((score / questions.length) * 100);
+        
+        document.getElementById('final-score').textContent = `${score}/${questions.length}`;
+        document.getElementById('final-percent').textContent = `%${percent}`;
+        
+        // Show Review (Only wrong answers)
+        const reviewList = document.getElementById('wrong-answers-list');
+        
+        userAnswers.forEach(ans => {
+            if (!ans.isCorrect) {
+                const q = questions[ans.qIndex];
+                const userText = ans.selected === -1 ? "لم يتم الإجابة" : q.options[ans.selected];
+                const correctText = q.options[q.correct];
+                
+                const div = document.createElement('div');
+                div.className = 'review-item';
+                div.innerHTML = `
+                    <div class="review-q">س${ans.qIndex + 1}: ${q.q}</div>
+                    <div class="review-ans">إجابتك: ${userText}</div>
+                    <div class="review-correct">الصحيح: ${correctText}</div>
+                    <div class="review-exp">💡 الشرح: ${q.exp}</div>
+                `;
+                reviewList.appendChild(div);
+            }
+        });
+
+        if (score === questions.length) {
+            reviewList.innerHTML = '<div style="text-align:center; color:green; padding:20px;">ما شاء الله! جميع إجاباتك صحيحة.</div>';
+        }
+
+        // Send to Telegram
+        sendToTelegram(score, percent);
+    }
+
+    function sendToTelegram(finalScore, finalPercent) {
+        const statusDiv = document.getElementById('sending-status');
+        
+        // Using a basic fetch to Telegram API
+        // Note: Getting IP client-side without external API is not standard.
+        // We will send Score, Date, and User Agent Info.
+        
+        const message = `
+📝 *نتيجة اختبار فيزياء جديد*
+---------------------------
+🎯 *الدرجة:* ${finalScore} من 30
+📊 *النسبة:* ${finalPercent}%
+📅 *التاريخ:* ${new Date().toLocaleString('ar-SA')}
+💻 *الجهاز:* ${navigator.platform}
+---------------------------
+`;
+
+        const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(message)}&parse_mode=Markdown`;
+
+        fetch(url)
+            .then(response => {
+                if(response.ok) {
+                    statusDiv.textContent = "تم إرسال النتيجة للمعلم بنجاح ✅";
+                    statusDiv.style.color = "green";
+                } else {
+                    statusDiv.textContent = "فشل إرسال النتيجة (تأكد من الاتصال) ❌";
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                statusDiv.textContent = "خطأ في الاتصال بالخادم ❌";
+            });
+    }
+
+</script>
+
+</body>
+</html>
